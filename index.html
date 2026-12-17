@@ -1,0 +1,1728 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Polaroid App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Kalam:wght@400;700&family=Manrope:wght@400;500;600;700&family=Shadows+Into+Light&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#f6f1e7;
+    --ink:#2e2620;
+    --ink-soft:#5f5142;
+    --panel:#fffdf8;
+    --line:#e0d3ba;
+    --accent:#9c3348;
+    --accent-ink:#ffffff;
+    --accent-soft:#f7e8e4;
+    --shadow:0 24px 40px rgba(74,54,36,.20), 0 6px 16px rgba(74,54,36,.14), 0 1px 3px rgba(74,54,36,.18);
+    --bar-bg:#fffdf8;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#161410;
+      --ink:#f2ead9;
+      --ink-soft:#d3c3a8;
+      --panel:#211e19;
+      --line:#3d372c;
+      --accent:#e8a58f;
+      --accent-ink:#2b1408;
+      --accent-soft:#3a2a24;
+      --shadow:0 24px 40px rgba(0,0,0,.55), 0 6px 16px rgba(0,0,0,.45);
+      --bar-bg:#211e19;
+    }
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html{-webkit-text-size-adjust:100%}
+  html,body{overflow-x:clip}
+  body{
+    margin:0;
+    font-family:"Manrope",system-ui,-apple-system,sans-serif;
+    color:var(--ink);
+    background-color:var(--bg);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+  }
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  button:focus-visible,input:focus-visible,[tabindex]:focus-visible{
+    outline:3px solid var(--accent);outline-offset:2px;border-radius:10px;
+  }
+  ::selection{background:var(--accent);color:var(--accent-ink)}
+  input{caret-color:var(--accent)}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 24px 140px}
+
+  header{max-width:680px}
+  header h1{margin:0;font-size:36px;line-height:40px;font-weight:600;letter-spacing:-0.02em;text-wrap:balance}
+  header p{margin:12px 0 0;max-width:680px;color:var(--ink-soft);font-size:16px;line-height:24px;text-wrap:pretty}
+  @media (min-width:880px){header h1{font-size:48px;line-height:48px}}
+
+  .segmented{
+    display:inline-flex;gap:4px;margin-top:20px;padding:4px;
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    box-shadow:0 8px 24px rgba(74,54,36,.08);
+  }
+  .segmented button{
+    min-height:48px;padding:10px 22px;border:0;border-radius:999px;background:transparent;
+    font-weight:600;font-size:15px;line-height:20px;color:var(--ink-soft);
+  }
+  .segmented button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+  .segmented.small{margin-top:0;box-shadow:none}
+  .segmented.small button{min-height:44px;padding:8px 16px;font-size:14px}
+
+  .layout{display:grid;gap:32px;margin-top:28px}
+  @media (min-width:880px){
+    .layout{grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);align-items:start;gap:48px}
+    .stage{position:sticky;top:20px}
+  }
+
+  /* ---------- polaroid stage ---------- */
+  .stage{position:relative;padding:14px 0 0}
+  .polaroid{
+    position:relative;margin:0 auto;width:min(430px,92vw);
+    container-type:inline-size;
+    background:
+      linear-gradient(160deg, rgba(255,255,255,.35), rgba(0,0,0,.045) 78%),
+      var(--frame-bg,#fffdf6);
+    color:var(--frame-ink,#3a2e35);
+    padding:5.6% 5.6% 0;border-radius:5px;box-shadow:var(--shadow);
+    transform:rotate(var(--tilt,-2deg));
+    transition:background 400ms ease,color 400ms ease,width 300ms ease;
+  }
+  .polaroid.strip{width:min(300px,80vw);padding:7% 7% 0}
+  .polaroid.shaking{animation:shake .45s ease-in-out}
+  @keyframes shake{
+    0%,100%{transform:rotate(var(--tilt,-2deg)) translateY(0)}
+    25%{transform:rotate(calc(var(--tilt,-2deg) - 2.4deg)) translateY(-5px)}
+    55%{transform:rotate(calc(var(--tilt,-2deg) + 2.2deg)) translateY(2px)}
+    80%{transform:rotate(calc(var(--tilt,-2deg) - 1.2deg)) translateY(-2px)}
+  }
+  .tape{
+    position:absolute;top:calc(clamp(8px,3cqw,13px) * -1);left:50%;
+    width:clamp(60px,24cqw,104px);height:clamp(17px,6.3cqw,27px);z-index:5;
+    transform:translateX(-50%) rotate(-3deg);
+    background:rgba(216,194,152,.5);
+    border-left:2px dashed rgba(255,253,248,.7);border-right:2px dashed rgba(255,253,248,.7);
+    pointer-events:none;
+  }
+  .frames-stack{display:flex;flex-direction:column;gap:clamp(6px,4cqw,12px)}
+  .photo{
+    position:relative;width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:2px;
+    background:#e9dcc4;
+    box-shadow:inset 0 2px 10px rgba(46,30,18,.35), inset 0 0 0 1px rgba(74,54,36,.22);
+  }
+  .polaroid.strip .photo{aspect-ratio:4/3}
+  .polaroid.strip .photo.active{box-shadow:inset 0 0 0 3px var(--accent), inset 0 2px 10px rgba(46,30,18,.3)}
+  .photo.has-photo{touch-action:none;cursor:grab}
+  .photo.has-photo:active{cursor:grabbing}
+  .photo .imgwrap{position:absolute;inset:0}
+  .photo-media{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+  .photo-media.original{opacity:0}
+  .stage.show-original .photo-media.original{opacity:1}
+  .frame-badge{
+    position:absolute;top:clamp(5px,2cqw,8px);left:clamp(5px,2cqw,8px);z-index:4;
+    width:clamp(18px,7cqw,24px);height:clamp(18px,7cqw,24px);border-radius:50%;
+    display:none;place-items:center;background:rgba(255,253,248,.9);color:#5c4632;
+    font-size:clamp(10px,3.5cqw,12px);font-weight:700;line-height:1;pointer-events:none;
+  }
+  .polaroid.strip .frame-badge{display:grid}
+  .polaroid.strip .photo.active .frame-badge{background:var(--accent);color:var(--accent-ink)}
+  .overlay{position:absolute;inset:0;pointer-events:none}
+  .overlay.develop{background:#f7efe2;opacity:0;z-index:2}
+  .empty{
+    position:absolute;inset:0;width:100%;border:0;background:transparent;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:clamp(4px,1.9cqw,8px);
+    color:#5c4632;padding:clamp(10px,4.7cqw,20px);text-align:center;
+  }
+  .empty .ring{
+    width:clamp(34px,15.3cqw,66px);height:clamp(34px,15.3cqw,66px);
+    border-radius:50%;display:grid;place-items:center;
+    background:rgba(255,253,248,.88);box-shadow:0 6px 18px rgba(96,45,60,.18);
+  }
+  .polaroid.strip .empty .ring{width:44px;height:44px}
+  .empty svg{width:clamp(17px,7cqw,30px);height:clamp(17px,7cqw,30px);stroke:var(--accent);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .polaroid.strip .empty svg{width:22px;height:22px}
+  .empty strong{font-weight:600;font-size:clamp(13px,4.4cqw,19px);line-height:1.3;text-wrap:balance}
+  .polaroid.strip .empty{padding:6px}
+  .polaroid.strip .empty .ring{display:none}
+  .stage.expanded .polaroid.strip .empty .ring{display:grid}
+  .polaroid.strip .empty strong{font-size:clamp(11px,8cqw,13px);line-height:1.3;white-space:nowrap}
+  .empty span{font-size:clamp(11px,3cqw,13px);line-height:1.4;color:#6d563d}
+  .polaroid.strip .empty span:not(.ring){display:none}
+  .empty::after{content:"";position:absolute;inset:clamp(8px,3.3cqw,14px);border:2px dashed rgba(122,92,60,.45);border-radius:4px;pointer-events:none}
+  .polaroid.strip .empty::after{inset:8px}
+
+  .caption-zone{
+    aspect-ratio:3.55/1;min-height:clamp(40px,15cqw,64px);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:6px 8px 10px;text-align:center;gap:2px;
+  }
+  .caption-text{
+    font-family:"Caveat",cursive;font-weight:600;font-size:30px;font-size:clamp(13px,8.2cqw,36px);
+    line-height:1.12;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;
+  }
+  .caption-text.placeholder{opacity:.4}
+  .date-text{font-size:11px;font-size:clamp(8px,3.1cqw,13px);line-height:1.3;letter-spacing:.22em;text-transform:uppercase;opacity:.66;font-weight:600}
+
+  .stage-tools{
+    display:flex;justify-content:center;gap:8px;margin:14px auto 0;flex-wrap:wrap;
+  }
+  .tool-chip{
+    min-height:48px;padding:10px 18px;border-radius:999px;border:1px solid var(--line);
+    background:var(--panel);font-weight:600;font-size:14px;line-height:20px;
+    display:inline-flex;align-items:center;gap:8px;user-select:none;-webkit-user-select:none;
+  }
+  .tool-chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .tool-chip:disabled{opacity:.45;cursor:not-allowed}
+  .stage-hint{text-align:center;color:var(--ink-soft);font-size:14px;line-height:20px;margin:12px auto 0;max-width:420px;min-height:20px;text-wrap:pretty}
+  .shake-btn{
+    display:none;position:absolute;left:50%;bottom:118px;z-index:8;
+    transform:translateX(-50%);white-space:nowrap;
+    min-height:52px;padding:12px 24px;border:0;border-radius:999px;
+    background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:16px;line-height:24px;
+    box-shadow:0 10px 28px rgba(74,54,36,.35);
+  }
+  .shake-btn.show{display:block}
+  .burst-heart{position:absolute;width:22px;height:22px;fill:var(--accent);pointer-events:none;z-index:6}
+  .stage.expanded{
+    position:fixed;inset:0;z-index:60;overflow-y:auto;background:var(--bg);
+    padding:36px 16px calc(28px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  .stage.expanded .polaroid{width:min(94vw,540px)}
+  .stage.expanded .polaroid.strip{width:min(84vw,380px)}
+  .stage.expanded .shake-btn{bottom:auto;top:16px}
+
+  /* ---------- controls ---------- */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:4px 22px 18px;
+    box-shadow:0 12px 32px rgba(74,54,36,.08)}
+  section.ctrl{padding:20px 0 8px}
+  section.ctrl h2{font-size:17px;line-height:24px;font-weight:700;margin:0}
+  section.ctrl .sub{margin:4px 0 16px;color:var(--ink-soft);font-size:14px;line-height:20px;text-wrap:pretty}
+  .btn-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .btn{
+    min-height:52px;padding:12px 22px;border-radius:12px;border:1px solid var(--line);
+    background:transparent;font-weight:600;font-size:16px;line-height:24px;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn:active{transform:scale(0.98)}
+  .btn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.small{min-height:48px;padding:8px 16px;font-size:14px;line-height:20px}
+  .btn.small[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .privacy{font-size:14px;line-height:20px;color:var(--ink-soft);margin:14px 0 6px}
+  .strip-count-row{margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .strip-count-row span{font-size:14px;font-weight:600}
+
+  .tabs{
+    position:sticky;top:0;z-index:5;display:flex;gap:4px;
+    margin:14px -22px 0;padding:10px 22px;
+    background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  }
+  .tabs button{
+    flex:1;min-height:52px;padding:10px 4px;border:0;border-radius:12px;background:transparent;
+    font-weight:700;font-size:15px;line-height:20px;color:var(--ink-soft);
+  }
+  .tabs button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+
+  .looks{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .look{
+    border:1.5px solid var(--line);background:transparent;border-radius:14px;padding:10px;
+    display:flex;flex-direction:column;gap:6px;align-items:stretch;text-align:left;min-height:96px;
+  }
+  .look:active{transform:scale(0.98)}
+  .look .swatch{height:38px;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(74,54,36,.15)}
+  .look .look-name{font-size:15px;line-height:20px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:4px}
+  .look .look-desc{font-size:13px;line-height:17px;color:var(--ink-soft)}
+  .look .tick{display:none;width:17px;height:17px;flex:none;stroke:var(--accent);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .look[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+  .look[aria-pressed="true"] .tick{display:block}
+
+  .frames{display:flex;flex-wrap:wrap;gap:14px}
+  .frame-opt{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;padding:6px;min-width:64px;min-height:48px}
+  .frame-opt .dot{width:48px;height:48px;border-radius:50%;border:1px solid rgba(74,54,36,.3);box-shadow:inset 0 0 0 3px rgba(255,255,255,.25)}
+  .frame-opt span{font-size:13px;line-height:17px;color:var(--ink-soft);font-weight:600;text-align:center}
+  .frame-opt[aria-pressed="true"] .dot{outline:3px solid var(--accent);outline-offset:2px}
+  .frame-opt[aria-pressed="true"] span{color:var(--ink)}
+
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:14px;line-height:20px;font-weight:700;margin-bottom:8px}
+  .field input[type="text"]{
+    width:100%;min-height:52px;padding:12px 16px;border-radius:12px;
+    border:1px solid var(--line);background:transparent;font-size:16px;line-height:24px;
+  }
+  .field input.caption-input{font-family:"Caveat",cursive;font-size:24px;line-height:32px;font-weight:600;padding:8px 16px}
+  .field-row{display:grid;grid-template-columns:1fr}
+  @media (min-width:520px){.field-row{grid-template-columns:1.6fr 1fr;gap:14px}}
+  .mini-label{font-size:14px;line-height:20px;font-weight:700;margin:16px 0 8px}
+
+  .slider-row{display:grid;grid-template-columns:118px 1fr 52px;align-items:center;gap:12px;padding:6px 0}
+  .slider-row label{font-size:14px;line-height:20px;font-weight:600}
+  .slider-row output{font-size:14px;line-height:20px;color:var(--ink-soft);text-align:right;font-variant-numeric:tabular-nums}
+  input[type="range"]{width:100%;height:44px;accent-color:var(--accent);margin:0}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    min-height:48px;padding:10px 18px;border-radius:999px;border:1px solid var(--line);
+    background:transparent;font-weight:600;font-size:14px;line-height:20px;
+    display:inline-flex;align-items:center;gap:8px;
+  }
+  .chip:active{transform:scale(0.98)}
+  .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .chip.font-chip{font-size:19px;line-height:24px;padding:8px 18px}
+
+  .collection{margin-top:36px;display:none;scroll-margin-top:16px}
+  .collection.show{display:block}
+  .collection h2{font-weight:700;font-size:24px;line-height:32px;margin:0;display:flex;align-items:center;gap:10px}
+  .count-badge{
+    display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 8px;border-radius:999px;
+    background:var(--accent);color:var(--accent-ink);font-size:15px;font-weight:700;line-height:1;
+  }
+  .collection p{color:var(--ink-soft);margin:8px 0 20px;font-size:14px;line-height:20px}
+  .keeps{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:16px}
+  .keep img{width:100%;display:block;border-radius:4px;box-shadow:0 12px 24px rgba(74,54,36,.20)}
+  .keep .keep-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .keep .keep-actions button{
+    flex:1 1 30%;min-height:48px;padding:8px 6px;border-radius:12px;border:1px solid var(--line);
+    background:var(--panel);font-weight:600;font-size:13px;line-height:18px;
+  }
+
+  .actionbar{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;
+    padding:12px 16px calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:var(--bar-bg);border-top:1px solid var(--line);
+  }
+  .actionbar-inner{max-width:720px;margin:0 auto;display:flex;gap:10px}
+  .actionbar .btn{flex:1;min-height:56px;border-radius:12px;padding:10px 8px;font-size:15px;line-height:20px;text-align:center}
+  .actionbar .btn.primary{flex:1.1;box-shadow:0 8px 24px rgba(74,54,36,.22)}
+  .actionbar #keepBtn{flex:1.45}
+  .btn .count-badge{min-width:24px;height:24px;font-size:13px;background:var(--accent);color:var(--accent-ink)}
+  .toast{
+    position:fixed;left:50%;bottom:calc(96px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);z-index:30;max-width:min(92vw,460px);
+    background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 18px;
+    font-size:14px;line-height:20px;font-weight:600;text-align:center;
+    opacity:0;pointer-events:none;transition:opacity 250ms ease,transform 250ms ease;
+    box-shadow:0 16px 36px rgba(0,0,0,.28);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* ---------- mobile: preview pinned, controls scroll beneath it ---------- */
+  @media (max-width:879px){
+    html,body{height:100dvh}
+    body{overflow:hidden}
+    .wrap{
+      height:100dvh;display:flex;flex-direction:column;
+      padding:10px 16px 0;
+    }
+    /* compact chrome so the controls get real room under the preview */
+    header h1{font-size:20px;line-height:24px;white-space:nowrap}
+    header p{display:none}
+    .segmented{margin-top:8px;width:100%}
+    .segmented button{flex:1;min-height:44px;padding:8px;font-size:14px}
+    /* the strip is tall, so it borrows the title's space */
+    body.strip-mode header h1{display:none}
+    body.strip-mode .segmented{margin-top:0}
+    .layout{
+      flex:1;min-height:0;display:flex;flex-direction:column;gap:0;margin-top:2px;
+    }
+    /* preview stays pinned at the top; only the controls below it scroll */
+    .stage{flex:none;position:sticky;top:0;z-index:10;padding:12px 0 8px}
+    .polaroid{width:min(74vw,31dvh)}
+    .polaroid.strip{width:min(40vw,16.5dvh)}
+    .polaroid.strip-3{width:min(46vw,20dvh)}
+    .stage-tools{margin-top:8px;gap:8px;flex-wrap:nowrap}
+    .tool-chip{min-height:44px;padding:8px 14px;font-size:13px;white-space:nowrap}
+    .stage-hint{display:none}
+    .shake-btn{bottom:62px;min-height:48px;padding:10px 20px;font-size:15px}
+    .controls-wrap{
+      flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+      padding-bottom:20px;scroll-padding-top:72px;
+    }
+    .panel{padding:2px 18px 14px;border-radius:16px}
+    section.ctrl{padding:14px 0 6px}
+    section.ctrl h2{font-size:16px;line-height:22px}
+    section.ctrl .sub{margin:3px 0 12px;font-size:13.5px;line-height:19px}
+    /* Upload / Take as one equal pair */
+    section[aria-labelledby="h-photo"] .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    section[aria-labelledby="h-photo"] .btn{min-height:50px;padding:10px 6px;font-size:14px;white-space:nowrap}
+    section[aria-labelledby="h-photo"] #removeBtn{grid-column:1/-1}
+    .privacy{font-size:12.5px;line-height:17px;margin:10px 0 4px}
+    .strip-count-row{margin-top:10px}
+    .tabs{margin:10px -18px 0;padding:8px 18px}
+    .tabs button{min-height:48px;font-size:14px}
+    .slider-row{grid-template-columns:104px 1fr 46px;gap:10px}
+    .collection{margin-top:28px}
+    .actionbar{
+      position:static;flex:none;margin:0 -16px;
+      padding:10px 12px calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    }
+    .actionbar-inner{gap:8px}
+    .actionbar .btn{min-height:52px;font-size:14px;padding:8px 4px;gap:6px}
+    .actionbar .btn svg{display:none}
+    .toast{bottom:calc(84px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .polaroid.shaking{animation:none}
+    *{transition:none !important;scroll-behavior:auto !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Turn a photo into a polaroid</h1>
+    <p>Add a favourite photo, watch it develop like real instant film, and write underneath it.</p>
+    <div class="segmented" role="group" aria-label="Format">
+      <button type="button" id="modeSingle" aria-pressed="true">Single polaroid</button>
+      <button type="button" id="modeStrip" aria-pressed="false">Photo strip</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="stage" id="stage">
+      <div class="polaroid" id="polaroid">
+        <div class="tape" aria-hidden="true"></div>
+        <div class="frames-stack" id="framesStack"></div>
+        <div class="caption-zone">
+          <span class="caption-text placeholder" id="captionPreview">something sweet…</span>
+          <div class="date-text" id="datePreview"></div>
+        </div>
+      </div>
+      <button type="button" class="shake-btn" id="shakeBtn">Shake it to develop faster</button>
+      <div class="stage-tools">
+        <button type="button" class="tool-chip" id="holdOriginalBtn" aria-pressed="false" disabled>Hold to see original</button>
+        <button type="button" class="tool-chip" id="expandBtn" aria-expanded="false">Larger preview</button>
+      </div>
+      <p class="stage-hint" id="stageHint">Your polaroid will appear here, fresh from the camera.</p>
+    </div>
+
+    <div class="controls-wrap" id="controlsWrap">
+      <div class="panel">
+        <section class="ctrl" aria-labelledby="h-photo">
+          <h2 id="h-photo">1. Pick a photo</h2>
+          <p class="sub" id="photoSub">A selfie, a favourite memory — anything you love. It develops into a real polaroid look straight away.</p>
+          <div class="btn-row">
+            <button type="button" class="btn primary" id="uploadBtn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+              Upload a photo
+            </button>
+            <button type="button" class="btn" id="cameraBtn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="14" r="3.6"/></svg>
+              Take one now
+            </button>
+            <button type="button" class="btn small" id="removeBtn" hidden>Remove</button>
+          </div>
+          <div class="strip-count-row" id="stripCountRow" hidden>
+            <span>Strip length</span>
+            <div class="segmented small" role="group" aria-label="Strip length">
+              <button type="button" id="count3" aria-pressed="false">3 photos</button>
+              <button type="button" id="count4" aria-pressed="true">4 photos</button>
+            </div>
+          </div>
+          <p class="privacy">Your photos never leave this device — everything happens right here.</p>
+          <input type="file" id="fileInput" accept="image/*" class="sr-only" aria-label="Upload a photo" />
+          <input type="file" id="cameraInput" accept="image/*" capture="environment" class="sr-only" aria-label="Take a photo" />
+        </section>
+
+        <div class="tabs" role="group" aria-label="Edit tools">
+          <button type="button" data-tab="look" aria-pressed="true" aria-controls="panel-look">Look</button>
+          <button type="button" data-tab="frame" aria-pressed="false" aria-controls="panel-frame">Frame</button>
+          <button type="button" data-tab="caption" aria-pressed="false" aria-controls="panel-caption">Caption</button>
+          <button type="button" data-tab="adjust" aria-pressed="false" aria-controls="panel-adjust">Adjust</button>
+        </div>
+
+        <section class="ctrl" id="panel-look" aria-labelledby="h-look">
+          <h2 id="h-look">2. Film look</h2>
+          <p class="sub">Real instant film: milky lifted blacks, soft contrast, warm colour, gentle grain. The preview above updates as you tap.</p>
+          <div class="looks" id="looks" role="group" aria-label="Film look"></div>
+          <div class="slider-row" style="margin-top:14px">
+            <label for="intensityRange">Polaroid effect</label>
+            <input type="range" id="intensityRange" min="0" max="100" value="100" />
+            <output id="intensityOut">100%</output>
+          </div>
+          <p class="sub" style="margin:4px 0 0">Tip: hold “Hold to see original” under the polaroid to compare before and after.</p>
+        </section>
+
+        <section class="ctrl" id="panel-frame" aria-labelledby="h-frame" hidden>
+          <h2 id="h-frame">Frame</h2>
+          <p class="sub">Classic white is the real thing. Cream feels vintage, black feels modern, blush is for parties.</p>
+          <div class="frames" id="frames" role="group" aria-label="Frame colour"></div>
+          <div class="slider-row" style="margin-top:16px">
+            <label for="tiltRange">Tilt</label>
+            <input type="range" id="tiltRange" min="-8" max="8" value="-2" step="0.5" />
+            <output id="tiltOut">-2°</output>
+          </div>
+        </section>
+
+        <section class="ctrl" id="panel-caption" aria-labelledby="h-words" hidden>
+          <h2 id="h-words">Write on it</h2>
+          <p class="sub">The best part of a polaroid is the handwriting underneath — a date, a place, a short line.</p>
+          <div class="field-row">
+            <div class="field">
+              <label for="captionInput">Caption</label>
+              <input type="text" id="captionInput" class="caption-input" maxlength="42"
+                     placeholder="something sweet…" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="dateInput">Date</label>
+              <input type="text" id="dateInput" maxlength="24" autocomplete="off" />
+            </div>
+          </div>
+          <p class="mini-label" id="fontLabel">Handwriting</p>
+          <div class="chips" id="fontChips" role="group" aria-labelledby="fontLabel"></div>
+        </section>
+
+        <section class="ctrl" id="panel-adjust" aria-labelledby="h-tune" hidden>
+          <h2 id="h-tune">Adjust</h2>
+          <p class="sub" id="adjustSub">Drag the photo in the preview to position it, pinch to zoom — or use these controls.</p>
+          <div class="slider-row">
+            <label for="zoomRange">Zoom</label>
+            <input type="range" id="zoomRange" min="100" max="350" value="100" />
+            <output id="zoomOut">100%</output>
+          </div>
+          <div class="slider-row">
+            <label for="rotateRange">Straighten</label>
+            <input type="range" id="rotateRange" min="-20" max="20" value="0" step="0.5" />
+            <output id="rotateOut">0°</output>
+          </div>
+          <div class="btn-row" style="margin:10px 0 6px">
+            <button type="button" class="btn small" id="rotLeftBtn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1-1 6"/><path d="M3 4v6h6"/></svg>
+              Rotate left
+            </button>
+            <button type="button" class="btn small" id="rotRightBtn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0 1 6"/><path d="M21 4v6h-6"/></svg>
+              Rotate right
+            </button>
+            <button type="button" class="btn small" id="flipHBtn" aria-pressed="false">Flip sideways</button>
+            <button type="button" class="btn small" id="flipVBtn" aria-pressed="false">Flip upside down</button>
+          </div>
+          <div class="slider-row">
+            <label for="brightRange">Brightness</label>
+            <input type="range" id="brightRange" min="60" max="140" value="100" />
+            <output id="brightOut">100%</output>
+          </div>
+          <div class="slider-row">
+            <label for="contrastRange">Contrast</label>
+            <input type="range" id="contrastRange" min="60" max="140" value="100" />
+            <output id="contrastOut">100%</output>
+          </div>
+          <div class="slider-row">
+            <label for="satRange">Colour</label>
+            <input type="range" id="satRange" min="0" max="180" value="100" />
+            <output id="satOut">100%</output>
+          </div>
+          <div class="chips" role="group" aria-label="Film texture" style="margin-top:12px">
+            <button type="button" class="chip" data-effect="grain" aria-pressed="true">Film grain</button>
+            <button type="button" class="chip" data-effect="vignette" aria-pressed="true">Soft vignette</button>
+          </div>
+          <div class="btn-row" style="margin-top:14px">
+            <button type="button" class="btn small" id="resetBtn">Reset adjustments</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="collection" id="collection" aria-labelledby="h-collection">
+        <h2 id="h-collection">Your polaroids <span class="count-badge" id="collectionCount">0</span></h2>
+        <p>Your collection for this visit only — if you close this page they are gone, so download or share the ones you love to keep them for good.</p>
+        <div class="keeps" id="keeps"></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="actionbar">
+    <div class="actionbar-inner">
+      <button type="button" class="btn" id="keepBtn" disabled>
+        Add to collection
+        <span class="count-badge" id="keepCount" hidden>0</span>
+      </button>
+      <button type="button" class="btn" id="shareBtn" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8.5 7.5M12 4l3.5 3.5"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>
+        Share
+      </button>
+      <button type="button" class="btn primary" id="downloadBtn" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m0 0l-4-4m4 4l4-4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+        Download
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" aria-hidden="true"></div>
+<p class="sr-only" role="status" aria-live="polite" id="status"></p>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------------- film looks: the real instant-film recipe ----------------
+     lift   = milky black point (darkest tone is grey-brown, never true black)
+     ceil   = compressed white point (no bright digital whites)
+     gamma  = lifted midtones, narrow tonal range
+     sat    = slightly desaturated, pastel-leaning colour
+     gain   = warm cast (red up, blue down = creamy whites)
+     shadow = green/blue in the shadows, high = pink/cream in highlights
+     grain / vignette / soft / bloom = coarse grain, flash falloff, plastic-lens softness */
+  var LOOKS = [
+    { id:"classic", name:"Classic", desc:"Warm and milky, fresh from the camera",
+      sw:"linear-gradient(135deg,#e8b98a,#c97e5a 55%,#8a5a44)",
+      lift:0.155, ceil:0.945, gamma:0.92, sat:0.82, gain:[1.07,1.00,0.89],
+      shadow:[-7,5,11], high:[11,2,-9], grain:13, vignette:0.38, soft:0.55, bloom:0.12 },
+    { id:"bright600", name:"Bright 600", desc:"Brighter colour, pink highlights",
+      sw:"linear-gradient(135deg,#f6c9b8,#e58aa5 55%,#7d9bb5)",
+      lift:0.095, ceil:0.985, gamma:0.88, sat:1.04, gain:[1.06,1.00,0.93],
+      shadow:[-5,3,9], high:[14,0,-7], grain:10, vignette:0.30, soft:0.42, bloom:0.15 },
+    { id:"faded", name:"Faded vintage", desc:"Expired film, soft and pale",
+      sw:"linear-gradient(135deg,#e6d3ae,#c9b18c 55%,#97a184)",
+      lift:0.23, ceil:0.875, gamma:0.86, sat:0.60, gain:[1.06,1.02,0.85],
+      shadow:[-3,9,5], high:[9,7,-11], grain:19, vignette:0.46, soft:0.68, bloom:0.10 },
+    { id:"mono", name:"Black & white", desc:"Warm cream monochrome",
+      sw:"linear-gradient(135deg,#f0e7d6,#9a9184 55%,#4a443c)",
+      lift:0.14, ceil:0.95, gamma:0.94, sat:0.0, gain:[1.07,1.00,0.87],
+      shadow:[2,1,-2], high:[6,2,-6], grain:15, vignette:0.42, soft:0.52, bloom:0.10 }
+  ];
+  var FRAMES = [
+    { id:"white", name:"Classic white", bg:"#fffdf6", ink:"#3a2e35" },
+    { id:"cream", name:"Cream",         bg:"#f3e7cd", ink:"#54432a" },
+    { id:"black", name:"Black",         bg:"#211e22", ink:"#f5efe8" },
+    { id:"blush", name:"Blush",         bg:"#f6d7d0", ink:"#5c2e3a" }
+  ];
+  var FONTS = [
+    { id:"caveat",  name:"Flowing", family:"Caveat", weight:600, input:24, exportSize:92 },
+    { id:"kalam",   name:"Neat",    family:"Kalam", weight:400, input:19, exportSize:66 },
+    { id:"shadows", name:"Tall",    family:"Shadows Into Light", weight:400, input:23, exportSize:82 }
+  ];
+  var HEART_D = "M12 21s-8.2-5.6-10.2-10.1C.4 7.4 2.9 3.6 6.4 3.6c2.1 0 3.7 1.1 4.8 2.7 1.1-1.6 2.7-2.7 4.8-2.7 3.5 0 6 3.8 4.6 7.3C20.2 15.4 12 21 12 21z";
+
+  /* ---------------- state ---------------- */
+  function makeSlot(){
+    return { img:null, url:null, w:0, h:0, previewCanvas:null,
+             zoom:1, panX:0, panY:0, rot90:0, fine:0, flipX:1, flipY:1, view:null };
+  }
+  var state = {
+    mode:"single", stripCount:4, active:0,
+    slots:[makeSlot(), makeSlot(), makeSlot(), makeSlot()],
+    look:LOOKS[0], intensity:100, frame:FRAMES[0], font:FONTS[0],
+    tilt:-2, bright:100, contrast:100, sat:100,
+    grain:true, vignette:true
+  };
+  function visibleCount(){ return state.mode === "strip" ? state.stripCount : 1; }
+  function anyPhoto(){
+    for (var i = 0; i < visibleCount(); i++) if (state.slots[i].img) return true;
+    return false;
+  }
+  function filledCount(){
+    var n = 0;
+    for (var i = 0; i < visibleCount(); i++) if (state.slots[i].img) n++;
+    return n;
+  }
+
+  var els = {
+    polaroid:$("polaroid"), stack:$("framesStack"), stage:$("stage"),
+    controlsWrap:$("controlsWrap"),
+    captionInput:$("captionInput"), dateInput:$("dateInput"),
+    captionPreview:$("captionPreview"), datePreview:$("datePreview"),
+    hint:$("stageHint"), shake:$("shakeBtn"), status:$("status"), toast:$("toast"),
+    download:$("downloadBtn"), share:$("shareBtn"), keep:$("keepBtn"), remove:$("removeBtn"),
+    holdOriginal:$("holdOriginalBtn"), expand:$("expandBtn"),
+    collection:$("collection"), keeps:$("keeps"),
+    collectionCount:$("collectionCount"), keepCount:$("keepCount"),
+    photoSub:$("photoSub"), adjustSub:$("adjustSub"), stripCountRow:$("stripCountRow")
+  };
+  var cells = [];
+
+  function announce(msg){ els.status.textContent = msg; }
+  var toastTimer = 0;
+  function setHint(msg, toast){
+    els.hint.textContent = msg;
+    announce(msg);
+    if (toast){
+      els.toast.textContent = msg;
+      els.toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function(){ els.toast.classList.remove("show"); }, 3600);
+    }
+  }
+  function clamp(v, lo, hi){ return Math.min(hi, Math.max(lo, v)); }
+
+  /* ---------------- instant-film pixel processing ----------------
+     The same recipe renders the on-screen preview and the exported PNG,
+     so what she sees is exactly what she saves. */
+  function effectiveRecipe(){
+    var t = state.intensity / 100, L = state.look;
+    function mix(neutral, target){ return neutral + (target - neutral) * t; }
+    return {
+      lift: L.lift * t,
+      ceil: mix(1, L.ceil),
+      gamma: mix(1, L.gamma),
+      sat: mix(1, L.sat) * (state.sat / 100),
+      gain: [mix(1, L.gain[0]), mix(1, L.gain[1]), mix(1, L.gain[2])],
+      shadow: [L.shadow[0] * t, L.shadow[1] * t, L.shadow[2] * t],
+      high: [L.high[0] * t, L.high[1] * t, L.high[2] * t],
+      grain: state.grain ? L.grain * t : 0,
+      vignette: state.vignette ? L.vignette * t : 0,
+      soft: L.soft * t,
+      bloom: L.bloom * t,
+      bright: state.bright / 100,
+      contrast: state.contrast / 100
+    };
+  }
+  function processImage(img, maxDim){
+    var scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+    var w = Math.max(2, Math.round(img.naturalWidth * scale));
+    var h = Math.max(2, Math.round(img.naturalHeight * scale));
+    var canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = h;
+    var ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, w, h);
+
+    var R = effectiveRecipe();
+    var imageData = ctx.getImageData(0, 0, w, h);
+    var d = imageData.data;
+
+    /* coarse grain: one noise value per small block, even across the frame */
+    var block = Math.max(2, Math.round(w / 340));
+    var gw = Math.ceil(w / block), gh = Math.ceil(h / block);
+    var noise = new Float32Array(gw * gh);
+    for (var n = 0; n < noise.length; n++) noise[n] = Math.random() * 2 - 1;
+
+    var lift = R.lift, range = R.ceil - R.lift;
+    for (var y = 0; y < h; y++){
+      var ny = y / h;
+      var noiseRow = Math.floor(y / block) * gw;
+      for (var x = 0; x < w; x++){
+        var i = (y * w + x) * 4;
+        var r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
+
+        /* her own brightness / contrast first */
+        r = clamp(((r - 0.5) * R.contrast + 0.5) * R.bright, 0, 1);
+        g = clamp(((g - 0.5) * R.contrast + 0.5) * R.bright, 0, 1);
+        b = clamp(((b - 0.5) * R.contrast + 0.5) * R.bright, 0, 1);
+
+        /* reduced, pastel saturation */
+        var luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        r = luma + (r - luma) * R.sat;
+        g = luma + (g - luma) * R.sat;
+        b = luma + (b - luma) * R.sat;
+
+        /* compressed instant-film tone curve: lifted milky blacks,
+           lowered whites, gentle midtone lift */
+        r = lift + Math.pow(clamp(r, 0, 1), R.gamma) * range;
+        g = lift + Math.pow(clamp(g, 0, 1), R.gamma) * range;
+        b = lift + Math.pow(clamp(b, 0, 1), R.gamma) * range;
+
+        /* warm cast + split tone: green/blue shadows, pink/cream highlights */
+        var lum2 = clamp(0.2126 * r + 0.7152 * g + 0.0722 * b, 0, 1);
+        var sw = (1 - lum2) * (1 - lum2), hw = lum2 * lum2;
+        r = r * R.gain[0] + (R.shadow[0] * sw + R.high[0] * hw) / 255;
+        g = g * R.gain[1] + (R.shadow[1] * sw + R.high[1] * hw) / 255;
+        b = b * R.gain[2] + (R.shadow[2] * sw + R.high[2] * hw) / 255;
+
+        /* soft vignette / flash falloff */
+        if (R.vignette > 0){
+          var dx = x / w - 0.5, dy = ny - 0.5;
+          var dist = Math.sqrt(dx * dx + dy * dy) * 1.414;
+          var vf = clamp((dist - 0.52) / 0.55, 0, 1);
+          var darken = 1 - R.vignette * vf * vf * (3 - 2 * vf) * 0.55;
+          r *= darken; g *= darken; b *= darken;
+        }
+
+        /* slight uneven development near the edges */
+        var nx = x / w;
+        var edge = Math.min(nx, 1 - nx, ny, 1 - ny);
+        if (edge < 0.055){
+          var stain = (0.055 - edge) / 0.055;
+          var blotch = 0.5 + 0.5 * Math.sin(nx * 34 + ny * 21 + Math.sin(ny * 47) * 2);
+          var amt = stain * blotch * 0.05 * (state.intensity / 100);
+          r += amt; g += amt * 0.55; b -= amt * 0.4;
+        }
+
+        /* coarse film grain */
+        if (R.grain > 0){
+          var gn = noise[noiseRow + Math.floor(x / block)] * R.grain;
+          r += gn / 255; g += gn / 255; b += gn / 255;
+        }
+
+        d[i]     = clamp(r, 0, 1) * 255;
+        d[i + 1] = clamp(g, 0, 1) * 255;
+        d[i + 2] = clamp(b, 0, 1) * 255;
+      }
+    }
+    ctx.putImageData(imageData, 0, 0);
+
+    /* plastic-lens softness: gentle overall, stronger in the corners,
+       plus a little highlight bloom */
+    if ((R.soft > 0.02 || R.bloom > 0.02) && typeof ctx.filter === "string"){
+      var blurPx = Math.max(1, w / 620) * (0.7 + R.soft);
+      var blurred = document.createElement("canvas");
+      blurred.width = w; blurred.height = h;
+      var bctx = blurred.getContext("2d");
+      try { bctx.filter = "blur(" + blurPx.toFixed(1) + "px)"; } catch(e){}
+      bctx.drawImage(canvas, 0, 0);
+      try { bctx.filter = "none"; } catch(e){}
+
+      if (R.bloom > 0.02){
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+        ctx.globalAlpha = R.bloom;
+        ctx.drawImage(blurred, 0, 0);
+        ctx.restore();
+      }
+      if (R.soft > 0.02){
+        ctx.save();
+        ctx.globalAlpha = R.soft * 0.5;
+        ctx.drawImage(blurred, 0, 0);
+        ctx.restore();
+        /* extra-soft corners */
+        var corner = document.createElement("canvas");
+        corner.width = w; corner.height = h;
+        var cctx = corner.getContext("2d");
+        cctx.drawImage(blurred, 0, 0);
+        cctx.globalCompositeOperation = "destination-in";
+        var grad = cctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.30,
+                                             w / 2, h / 2, Math.max(w, h) * 0.72);
+        grad.addColorStop(0, "rgba(0,0,0,0)");
+        grad.addColorStop(1, "rgba(0,0,0,1)");
+        cctx.fillStyle = grad;
+        cctx.fillRect(0, 0, w, h);
+        ctx.save();
+        ctx.globalAlpha = 0.85;
+        ctx.drawImage(corner, 0, 0);
+        ctx.restore();
+      }
+    }
+    return canvas;
+  }
+
+  var processTimer = 0;
+  function processSlotPreview(i){
+    var s = state.slots[i];
+    if (!s.img) return;
+    s.previewCanvas = processImage(s.img, 880);
+    var cell = cells[i];
+    if (cell){
+      cell.canvas.width = s.previewCanvas.width;
+      cell.canvas.height = s.previewCanvas.height;
+      cell.canvas.getContext("2d").drawImage(s.previewCanvas, 0, 0);
+    }
+  }
+  function processAllPreviews(){
+    for (var i = 0; i < visibleCount(); i++) processSlotPreview(i);
+  }
+  function scheduleProcess(){
+    clearTimeout(processTimer);
+    processTimer = setTimeout(processAllPreviews, 55);
+  }
+
+  /* ---------------- tabs ---------------- */
+  var tabButtons = Array.prototype.slice.call(document.querySelectorAll("[data-tab]"));
+  function selectTab(name, scroll){
+    tabButtons.forEach(function(btn){
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-tab") === name ? "true" : "false");
+    });
+    ["look", "frame", "caption", "adjust"].forEach(function(key){
+      $("panel-" + key).hidden = key !== name;
+    });
+    if (scroll){
+      var tabsEl = document.querySelector(".tabs");
+      if (tabsEl && els.controlsWrap){
+        var top = tabsEl.offsetTop - 8;
+        els.controlsWrap.scrollTo({ top: top, behavior: reducedMotion ? "auto" : "smooth" });
+      }
+    }
+  }
+  tabButtons.forEach(function(btn){
+    btn.addEventListener("click", function(){ selectTab(btn.getAttribute("data-tab"), false); });
+  });
+
+  /* ---------------- build option controls ---------------- */
+  var looksEl = $("looks");
+  LOOKS.forEach(function(look){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "look";
+    b.setAttribute("aria-pressed", look.id === state.look.id ? "true" : "false");
+    b.innerHTML = '<span class="swatch" style="background:' + look.sw + '"></span>' +
+      '<span class="look-name">' + look.name +
+      '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></span>' +
+      '<span class="look-desc">' + look.desc + "</span>";
+    b.addEventListener("click", function(){
+      state.look = look;
+      Array.prototype.forEach.call(looksEl.children, function(c){ c.setAttribute("aria-pressed","false"); });
+      b.setAttribute("aria-pressed","true");
+      processAllPreviews();
+      announce(look.name + " film look applied.");
+    });
+    looksEl.appendChild(b);
+  });
+
+  var framesEl = $("frames");
+  FRAMES.forEach(function(frame){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "frame-opt";
+    b.setAttribute("aria-pressed", frame.id === state.frame.id ? "true" : "false");
+    b.setAttribute("aria-label", frame.name + " frame");
+    b.innerHTML = '<span class="dot" style="background:' + frame.bg + '"></span><span>' + frame.name + "</span>";
+    b.addEventListener("click", function(){
+      state.frame = frame;
+      Array.prototype.forEach.call(framesEl.children, function(c){ c.setAttribute("aria-pressed","false"); });
+      b.setAttribute("aria-pressed","true");
+      applyFrame();
+    });
+    framesEl.appendChild(b);
+  });
+
+  var fontChipsEl = $("fontChips");
+  FONTS.forEach(function(font){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip font-chip";
+    b.style.fontFamily = '"' + font.family + '", cursive';
+    b.textContent = font.name;
+    b.setAttribute("aria-pressed", font.id === state.font.id ? "true" : "false");
+    b.addEventListener("click", function(){
+      state.font = font;
+      Array.prototype.forEach.call(fontChipsEl.children, function(c){ c.setAttribute("aria-pressed","false"); });
+      b.setAttribute("aria-pressed","true");
+      applyFont();
+    });
+    fontChipsEl.appendChild(b);
+  });
+
+  /* ---------------- stage construction ---------------- */
+  function buildStage(){
+    els.stack.innerHTML = "";
+    cells = [];
+    var n = visibleCount();
+    for (var i = 0; i < n; i++) cells.push(buildCell(i));
+    els.polaroid.classList.toggle("strip", state.mode === "strip");
+    els.polaroid.classList.toggle("strip-3", state.mode === "strip" && state.stripCount === 3);
+    document.body.classList.toggle("strip-mode", state.mode === "strip");
+    if (state.active >= n) state.active = n - 1;
+    layoutAll();
+    syncActiveUI();
+    updateButtons();
+  }
+  function buildCell(i){
+    var slot = state.slots[i];
+    var photo = document.createElement("div");
+    photo.className = "photo";
+    photo.tabIndex = 0;
+    photo.setAttribute("role", "application");
+    photo.setAttribute("aria-label", state.mode === "strip"
+      ? "Photo frame " + (i + 1) + ". Tap to select it and add a photo, then drag to position it, pinch or use plus and minus keys to zoom, arrow keys to move."
+      : "Polaroid photo area. Add a photo, then drag to position it, pinch or use plus and minus keys to zoom, arrow keys to move.");
+    photo.innerHTML =
+      '<div class="imgwrap" hidden>' +
+        '<canvas class="photo-media processed" aria-hidden="true"></canvas>' +
+        '<img class="photo-media original" alt="Your original photo, before the polaroid effect" />' +
+      "</div>" +
+      '<div class="overlay develop"></div>' +
+      '<span class="frame-badge" aria-hidden="true">' + (i + 1) + "</span>" +
+      '<button type="button" class="empty">' +
+        '<span class="ring"><svg viewBox="0 0 24 24" aria-hidden="true">' +
+        '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/>' +
+        '<circle cx="12" cy="14" r="3.6"/></svg></span>' +
+        "<strong>" + (state.mode === "strip" ? "Add photo " + (i + 1) : "Add your favourite photo") + "</strong>" +
+        "<span>tap here, drop a photo, or paste one</span>" +
+      "</button>";
+    els.stack.appendChild(photo);
+    var cell = {
+      photo: photo,
+      imgwrap: photo.querySelector(".imgwrap"),
+      canvas: photo.querySelector(".processed"),
+      original: photo.querySelector(".original"),
+      ovDevelop: photo.querySelector(".develop"),
+      empty: photo.querySelector(".empty")
+    };
+    if (slot.img){
+      cell.original.src = slot.url;
+      if (!slot.previewCanvas) slot.previewCanvas = processImage(slot.img, 880);
+      cell.canvas.width = slot.previewCanvas.width;
+      cell.canvas.height = slot.previewCanvas.height;
+      cell.canvas.getContext("2d").drawImage(slot.previewCanvas, 0, 0);
+      cell.imgwrap.hidden = false;
+      cell.empty.style.display = "none";
+      photo.classList.add("has-photo");
+    }
+    cell.empty.addEventListener("click", function(){
+      setActive(i);
+      $("fileInput").click();
+    });
+    bindPointer(cell, i);
+    photo.addEventListener("keydown", function(e){
+      if (!state.slots[i].img) return;
+      setActive(i);
+      var s = state.slots[i], step = 0.12, used = true;
+      if (e.key === "ArrowLeft") s.panX = clamp(s.panX - step, -1, 1);
+      else if (e.key === "ArrowRight") s.panX = clamp(s.panX + step, -1, 1);
+      else if (e.key === "ArrowUp") s.panY = clamp(s.panY - step, -1, 1);
+      else if (e.key === "ArrowDown") s.panY = clamp(s.panY + step, -1, 1);
+      else if (e.key === "+" || e.key === "=") setZoom(s.zoom * 1.12, true);
+      else if (e.key === "-") setZoom(s.zoom / 1.12, true);
+      else used = false;
+      if (used){ e.preventDefault(); layoutSlot(i); }
+    });
+    return cell;
+  }
+
+  function setActive(i){
+    state.active = i;
+    syncActiveUI();
+  }
+  function syncActiveUI(){
+    cells.forEach(function(cell, i){
+      cell.photo.classList.toggle("active", i === state.active);
+    });
+    var s = state.slots[state.active];
+    $("zoomRange").value = Math.round(s.zoom * 100);
+    $("zoomOut").textContent = Math.round(s.zoom * 100) + "%";
+    $("rotateRange").value = s.fine;
+    $("rotateOut").textContent = s.fine + "°";
+    $("flipHBtn").setAttribute("aria-pressed", s.flipX < 0 ? "true" : "false");
+    $("flipVBtn").setAttribute("aria-pressed", s.flipY < 0 ? "true" : "false");
+    els.remove.hidden = !s.img;
+    els.remove.textContent = state.mode === "strip" ? "Remove photo " + (state.active + 1) : "Remove photo";
+  }
+  function updateButtons(){
+    var has = anyPhoto();
+    els.download.disabled = !has;
+    els.share.disabled = !has;
+    els.keep.disabled = !has;
+    els.holdOriginal.disabled = !has;
+  }
+
+  function applyFrame(){
+    els.polaroid.style.setProperty("--frame-bg", state.frame.bg);
+    els.polaroid.style.setProperty("--frame-ink", state.frame.ink);
+  }
+  function applyFont(){
+    els.captionPreview.style.fontFamily = '"' + state.font.family + '", cursive';
+    els.captionPreview.style.fontWeight = state.font.weight;
+    els.captionInput.style.fontFamily = '"' + state.font.family + '", cursive';
+    els.captionInput.style.fontWeight = state.font.weight;
+    els.captionInput.style.fontSize = state.font.input + "px";
+  }
+  function applyWords(){
+    var cap = els.captionInput.value.trim();
+    if (cap){
+      els.captionPreview.textContent = cap;
+      els.captionPreview.classList.remove("placeholder");
+    } else {
+      els.captionPreview.textContent = "something sweet…";
+      els.captionPreview.classList.add("placeholder");
+    }
+    els.datePreview.textContent = els.dateInput.value.trim();
+  }
+
+  /* ---------------- photo layout / pan / zoom ---------------- */
+  function slotAngle(s){ return s.rot90 * 90 + s.fine; }
+  function coverGeometry(s, W, H){
+    var w = s.w, h = s.h;
+    var rad = slotAngle(s) * Math.PI / 180;
+    var cos = Math.abs(Math.cos(rad)), sin = Math.abs(Math.sin(rad));
+    var scale = Math.max((W * cos + H * sin) / w, (W * sin + H * cos) / h) * s.zoom;
+    var dw = w * scale, dh = h * scale;
+    var bboxW = dw * cos + dh * sin, bboxH = dw * sin + dh * cos;
+    var cx = W / 2 + s.panX * Math.max(0, bboxW - W) / 2;
+    var cy = H / 2 + s.panY * Math.max(0, bboxH - H) / 2;
+    return { dw:dw, dh:dh, bboxW:bboxW, bboxH:bboxH, cx:cx, cy:cy, rad:rad };
+  }
+  function layoutSlot(i){
+    var s = state.slots[i], cell = cells[i];
+    if (!s || !cell || !s.img) return;
+    var W = cell.photo.clientWidth, H = cell.photo.clientHeight;
+    if (!W || !H) return;
+    var g = coverGeometry(s, W, H);
+    [cell.canvas, cell.original].forEach(function(el){
+      el.style.width = g.dw + "px";
+      el.style.height = g.dh + "px";
+      el.style.left = (g.cx - g.dw / 2) + "px";
+      el.style.top = (g.cy - g.dh / 2) + "px";
+      el.style.transform = "rotate(" + slotAngle(s) + "deg) scale(" + s.flipX + "," + s.flipY + ")";
+    });
+    s.view = { W:W, H:H, bboxW:g.bboxW, bboxH:g.bboxH };
+  }
+  function layoutAll(){
+    for (var i = 0; i < cells.length; i++) layoutSlot(i);
+  }
+  if (window.ResizeObserver) new ResizeObserver(layoutAll).observe(els.stack);
+  window.addEventListener("resize", layoutAll);
+
+  function bindPointer(cell, i){
+    var pointers = new Map(), pinchDist = 0;
+    cell.photo.addEventListener("pointerdown", function(e){
+      setActive(i);
+      if (!state.slots[i].img) return;
+      cell.photo.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+      if (pointers.size === 2){
+        var pts = Array.from(pointers.values());
+        pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      }
+    });
+    cell.photo.addEventListener("pointermove", function(e){
+      var s = state.slots[i];
+      if (!s.img || !pointers.has(e.pointerId)) return;
+      var prev = pointers.get(e.pointerId);
+      var dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+      pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+      if (pointers.size === 2){
+        var pts = Array.from(pointers.values());
+        var d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (pinchDist > 0) setZoom(s.zoom * d / pinchDist, false);
+        pinchDist = d;
+      }
+      if (s.view){
+        var ox = Math.max(0, s.view.bboxW - s.view.W) / 2;
+        var oy = Math.max(0, s.view.bboxH - s.view.H) / 2;
+        if (ox > 0) s.panX = clamp(s.panX + dx / ox, -1, 1);
+        if (oy > 0) s.panY = clamp(s.panY + dy / oy, -1, 1);
+      }
+      layoutSlot(i);
+    });
+    function endPointer(e){ pointers.delete(e.pointerId); pinchDist = 0; }
+    cell.photo.addEventListener("pointerup", endPointer);
+    cell.photo.addEventListener("pointercancel", endPointer);
+    cell.photo.addEventListener("wheel", function(e){
+      if (!state.slots[i].img) return;
+      e.preventDefault();
+      setActive(i);
+      setZoom(state.slots[i].zoom * Math.exp(-e.deltaY * 0.0012), true);
+    }, { passive:false });
+  }
+  function setZoom(z, relayout){
+    var s = state.slots[state.active];
+    s.zoom = clamp(z, 1, 3.5);
+    $("zoomRange").value = Math.round(s.zoom * 100);
+    $("zoomOut").textContent = Math.round(s.zoom * 100) + "%";
+    if (relayout) layoutSlot(state.active);
+  }
+
+  /* ---------------- hold to see original + larger preview ---------------- */
+  function showOriginal(on){
+    els.stage.classList.toggle("show-original", on);
+    els.holdOriginal.setAttribute("aria-pressed", on ? "true" : "false");
+    els.holdOriginal.textContent = on ? "Original — release for polaroid" : "Hold to see original";
+  }
+  ["pointerdown"].forEach(function(ev){
+    els.holdOriginal.addEventListener(ev, function(e){ e.preventDefault(); showOriginal(true); });
+  });
+  ["pointerup", "pointerleave", "pointercancel", "blur"].forEach(function(ev){
+    els.holdOriginal.addEventListener(ev, function(){ showOriginal(false); });
+  });
+  els.holdOriginal.addEventListener("keydown", function(e){
+    if (e.key === " " || e.key === "Enter"){ e.preventDefault(); showOriginal(true); }
+  });
+  els.holdOriginal.addEventListener("keyup", function(e){
+    if (e.key === " " || e.key === "Enter"){ e.preventDefault(); showOriginal(false); }
+  });
+  els.holdOriginal.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+
+  els.expand.addEventListener("click", function(){
+    var on = !els.stage.classList.contains("expanded");
+    els.stage.classList.toggle("expanded", on);
+    els.expand.setAttribute("aria-expanded", on ? "true" : "false");
+    els.expand.textContent = on ? "Close larger preview" : "Larger preview";
+    requestAnimationFrame(layoutAll);
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && els.stage.classList.contains("expanded")) els.expand.click();
+  });
+
+  /* ---------------- developing animation ---------------- */
+  var developing = new Set(), developBoost = 1;
+  function startDevelop(i){
+    var cell = cells[i];
+    if (!cell) return;
+    if (reducedMotion){ finishDevelopCell(i); return; }
+    developing.add(i);
+    els.shake.classList.add("show");
+    setHint("Developing… shake it, just like a real one.");
+    var p = 0, last = performance.now();
+    function step(now){
+      var dt = now - last; last = now;
+      p = Math.min(1, p + dt / 3000 * developBoost);
+      developBoost = Math.max(1, developBoost - dt / 350);
+      cell.ovDevelop.style.opacity = (1 - p) * 0.92;
+      cell.imgwrap.style.filter =
+        "blur(" + ((1 - p) * 14).toFixed(1) + "px) brightness(" + (1 + (1 - p) * 1.0).toFixed(2) +
+        ") saturate(" + (0.2 + p * 0.8).toFixed(2) + ")";
+      if (p < 1 && developing.has(i)) requestAnimationFrame(step);
+      else finishDevelopCell(i);
+    }
+    requestAnimationFrame(step);
+  }
+  function finishDevelopCell(i){
+    developing.delete(i);
+    var cell = cells[i];
+    if (cell){
+      cell.ovDevelop.style.opacity = 0;
+      cell.imgwrap.style.filter = "";
+    }
+    if (developing.size === 0){
+      els.shake.classList.remove("show");
+      if (anyPhoto()){
+        setHint(state.mode === "strip"
+          ? "Tap a frame to adjust that photo. Fill them all, then share or download your strip."
+          : "There it is — a real polaroid look. Try the film looks below, the preview stays right here.");
+        burstHearts(7);
+      }
+    }
+  }
+  els.shake.addEventListener("click", function(){
+    developBoost = 4.5;
+    els.polaroid.classList.remove("shaking");
+    void els.polaroid.offsetWidth;
+    els.polaroid.classList.add("shaking");
+    if (navigator.vibrate) navigator.vibrate(18);
+  });
+
+  function burstHearts(n){
+    if (reducedMotion) return;
+    var rect = els.polaroid.getBoundingClientRect();
+    var stageRect = els.stage.getBoundingClientRect();
+    for (var i = 0; i < n; i++){
+      var s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      s.setAttribute("viewBox", "0 0 24 24");
+      s.setAttribute("class", "burst-heart");
+      s.innerHTML = '<path d="' + HEART_D + '"/>';
+      var x = rect.left - stageRect.left + rect.width * (0.15 + Math.random() * 0.7) + els.stage.scrollLeft;
+      var y = rect.top - stageRect.top + rect.height * 0.18 + els.stage.scrollTop;
+      s.style.left = x + "px"; s.style.top = y + "px";
+      s.style.width = s.style.height = (14 + Math.random() * 16) + "px";
+      els.stage.appendChild(s);
+      (function(el){
+        var drift = (Math.random() - 0.5) * 130;
+        var rise = 110 + Math.random() * 120;
+        var anim = el.animate([
+          { transform:"translate(0,0) rotate(0deg) scale(.6)", opacity:0 },
+          { transform:"translate(" + drift * 0.4 + "px," + (-rise * 0.45) + "px) rotate(" + (drift / 6) + "deg) scale(1)", opacity:0.95, offset:0.35 },
+          { transform:"translate(" + drift + "px," + (-rise) + "px) rotate(" + (drift / 3) + "deg) scale(.85)", opacity:0 }
+        ], { duration:1500 + Math.random() * 700, easing:"cubic-bezier(.2,.7,.3,1)" });
+        anim.onfinish = function(){ el.remove(); };
+      })(s);
+    }
+  }
+
+  /* ---------------- loading photos ---------------- */
+  function loadIntoSlot(file, i){
+    return new Promise(function(resolve){
+      if (!file || !/^image\//.test(file.type)){
+        setHint("That file isn't a photo — try a JPG or PNG.", true);
+        resolve(false);
+        return;
+      }
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function(){
+        var s = state.slots[i];
+        if (s.url) URL.revokeObjectURL(s.url);
+        var keepTransform = !!s.img;
+        s.img = img; s.url = url;
+        s.w = img.naturalWidth; s.h = img.naturalHeight;
+        if (!keepTransform){
+          s.zoom = 1; s.panX = 0; s.panY = 0;
+          s.rot90 = 0; s.fine = 0; s.flipX = 1; s.flipY = 1;
+        }
+        /* Classic instant-film look is applied immediately, in pixels */
+        s.previewCanvas = processImage(img, 880);
+        var cell = cells[i];
+        if (cell){
+          cell.original.src = url;
+          cell.canvas.width = s.previewCanvas.width;
+          cell.canvas.height = s.previewCanvas.height;
+          cell.canvas.getContext("2d").drawImage(s.previewCanvas, 0, 0);
+          cell.imgwrap.hidden = false;
+          cell.empty.style.display = "none";
+          cell.photo.classList.add("has-photo");
+        }
+        setActive(i);
+        layoutSlot(i);
+        updateButtons();
+        selectTab("look", true);
+        startDevelop(i);
+        resolve(true);
+      };
+      img.onerror = function(){
+        URL.revokeObjectURL(url);
+        setHint("That photo couldn't be opened — try a JPG or PNG instead.", true);
+        resolve(false);
+      };
+      img.src = url;
+    });
+  }
+  function loadFiles(files, startAt){
+    var list = Array.prototype.slice.call(files || []);
+    if (!list.length) return;
+    var n = visibleCount();
+    var start = (typeof startAt === "number") ? startAt : state.active;
+    if (state.mode === "strip" && list.length > 1){
+      for (var k = 0; k < n; k++) if (!state.slots[k].img){ start = k; break; }
+    }
+    var chain = Promise.resolve();
+    list.slice(0, n - start).forEach(function(file, idx){
+      chain = chain.then(function(){ return loadIntoSlot(file, start + idx); });
+    });
+    return chain;
+  }
+  function removeActivePhoto(){
+    var i = state.active, s = state.slots[i];
+    if (s.url) URL.revokeObjectURL(s.url);
+    state.slots[i] = makeSlot();
+    var cell = cells[i];
+    if (cell){
+      cell.original.removeAttribute("src");
+      cell.imgwrap.hidden = true;
+      cell.empty.style.display = "";
+      cell.photo.classList.remove("has-photo");
+    }
+    developing.delete(i);
+    if (developing.size === 0) els.shake.classList.remove("show");
+    syncActiveUI();
+    updateButtons();
+    if (!anyPhoto())
+      setHint(state.mode === "strip"
+        ? "Add a photo to each frame and your strip will appear here."
+        : "Your polaroid will appear here, fresh from the camera.");
+  }
+
+  $("uploadBtn").addEventListener("click", function(){ $("fileInput").click(); });
+  $("cameraBtn").addEventListener("click", function(){ $("cameraInput").click(); });
+  els.remove.addEventListener("click", removeActivePhoto);
+  $("fileInput").addEventListener("change", function(e){
+    loadFiles(e.target.files, state.active);
+    e.target.value = "";
+  });
+  $("cameraInput").addEventListener("change", function(e){
+    loadFiles(e.target.files, state.active);
+    e.target.value = "";
+  });
+  ["dragenter","dragover"].forEach(function(ev){
+    els.stage.addEventListener(ev, function(e){ e.preventDefault(); });
+  });
+  els.stage.addEventListener("drop", function(e){
+    e.preventDefault();
+    if (e.dataTransfer.files && e.dataTransfer.files.length) loadFiles(e.dataTransfer.files);
+  });
+  document.addEventListener("paste", function(e){
+    var items = e.clipboardData && e.clipboardData.files;
+    if (items && items.length) loadFiles(items);
+  });
+
+  /* ---------------- mode + strip length ---------------- */
+  function setMode(mode){
+    if (state.mode === mode) return;
+    state.mode = mode;
+    developing.clear();
+    els.shake.classList.remove("show");
+    $("modeSingle").setAttribute("aria-pressed", mode === "single" ? "true" : "false");
+    $("modeStrip").setAttribute("aria-pressed", mode === "strip" ? "true" : "false");
+    els.stripCountRow.hidden = mode !== "strip";
+    $("fileInput").multiple = mode === "strip";
+    $("h-photo").textContent = mode === "strip" ? "1. Pick your photos" : "1. Pick a photo";
+    els.photoSub.textContent = mode === "strip"
+      ? "Choose " + state.stripCount + " favourites — or tap a frame to fill it one at a time. One film look across the whole strip."
+      : "A selfie, a favourite memory — anything you love. It develops into a real polaroid look straight away.";
+    els.adjustSub.textContent = mode === "strip"
+      ? "Tap a frame on the strip, then drag, pinch, rotate or flip that photo."
+      : "Drag the photo in the preview to position it, pinch to zoom — or use these controls.";
+    buildStage();
+    setHint(anyPhoto()
+      ? (mode === "strip"
+          ? "Tap a frame to adjust that photo. Fill them all, then share or download your strip."
+          : "Drag to position it, pinch to zoom. Happy with it? Share or download it below.")
+      : (mode === "strip"
+          ? "Add a photo to each frame and your strip will appear here."
+          : "Your polaroid will appear here, fresh from the camera."));
+  }
+  $("modeSingle").addEventListener("click", function(){ setMode("single"); });
+  $("modeStrip").addEventListener("click", function(){ setMode("strip"); });
+  function setStripCount(n){
+    state.stripCount = n;
+    $("count3").setAttribute("aria-pressed", n === 3 ? "true" : "false");
+    $("count4").setAttribute("aria-pressed", n === 4 ? "true" : "false");
+    els.photoSub.textContent =
+      "Choose " + n + " favourites — or tap a frame to fill it one at a time. One film look across the whole strip.";
+    buildStage();
+    announce("Strip length " + n + " photos.");
+  }
+  $("count3").addEventListener("click", function(){ setStripCount(3); });
+  $("count4").addEventListener("click", function(){ setStripCount(4); });
+
+  /* ---------------- words, effects, sliders ---------------- */
+  els.captionInput.addEventListener("input", applyWords);
+  els.dateInput.addEventListener("input", applyWords);
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-effect]"), function(btn){
+    btn.addEventListener("click", function(){
+      var key = btn.getAttribute("data-effect");
+      state[key] = !state[key];
+      btn.setAttribute("aria-pressed", state[key] ? "true" : "false");
+      processAllPreviews();
+    });
+  });
+
+  function bindSlider(id, outId, fmt, onChange){
+    var input = $(id), out = $(outId);
+    input.addEventListener("input", function(){
+      out.textContent = fmt(parseFloat(input.value));
+      onChange(parseFloat(input.value));
+    });
+  }
+  bindSlider("intensityRange", "intensityOut", function(v){ return v + "%"; }, function(v){
+    state.intensity = v; scheduleProcess();
+  });
+  bindSlider("zoomRange", "zoomOut", function(v){ return v + "%"; }, function(v){
+    state.slots[state.active].zoom = v / 100; layoutSlot(state.active);
+  });
+  bindSlider("rotateRange", "rotateOut", function(v){ return v + "°"; }, function(v){
+    state.slots[state.active].fine = v; layoutSlot(state.active);
+  });
+  bindSlider("tiltRange", "tiltOut", function(v){ return v + "°"; }, function(v){
+    state.tilt = v;
+    els.polaroid.style.setProperty("--tilt", v + "deg");
+  });
+  bindSlider("brightRange", "brightOut", function(v){ return v + "%"; }, function(v){
+    state.bright = v; scheduleProcess();
+  });
+  bindSlider("contrastRange", "contrastOut", function(v){ return v + "%"; }, function(v){
+    state.contrast = v; scheduleProcess();
+  });
+  bindSlider("satRange", "satOut", function(v){ return v + "%"; }, function(v){
+    state.sat = v; scheduleProcess();
+  });
+
+  $("rotLeftBtn").addEventListener("click", function(){
+    var s = state.slots[state.active];
+    s.rot90 = (s.rot90 + 3) % 4;
+    layoutSlot(state.active);
+    announce("Photo rotated left.");
+  });
+  $("rotRightBtn").addEventListener("click", function(){
+    var s = state.slots[state.active];
+    s.rot90 = (s.rot90 + 1) % 4;
+    layoutSlot(state.active);
+    announce("Photo rotated right.");
+  });
+  $("flipHBtn").addEventListener("click", function(){
+    var s = state.slots[state.active];
+    s.flipX *= -1;
+    this.setAttribute("aria-pressed", s.flipX < 0 ? "true" : "false");
+    layoutSlot(state.active);
+  });
+  $("flipVBtn").addEventListener("click", function(){
+    var s = state.slots[state.active];
+    s.flipY *= -1;
+    this.setAttribute("aria-pressed", s.flipY < 0 ? "true" : "false");
+    layoutSlot(state.active);
+  });
+
+  $("resetBtn").addEventListener("click", function(){
+    var s = state.slots[state.active];
+    s.panX = 0; s.panY = 0; s.rot90 = 0; s.fine = 0; s.flipX = 1; s.flipY = 1;
+    state.bright = 100; state.contrast = 100; state.sat = 100;
+    setZoom(1, false);
+    [["brightRange","brightOut"],["contrastRange","contrastOut"],["satRange","satOut"]].forEach(function(pair){
+      $(pair[0]).value = 100; $(pair[1]).textContent = "100%";
+    });
+    syncActiveUI();
+    processAllPreviews();
+    layoutSlot(state.active);
+    announce("Adjustments reset.");
+  });
+
+  /* ---------------- rendering the export ----------------
+     Single: 1080 x 1300, close to Instagram 4:5, square image,
+     thin borders on three sides and the wide caption chin below. */
+  function roundRect(ctx, x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function drawPhotoFrame(ctx, slot, x, y, w, h){
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    if (slot.img){
+      /* full-resolution version of the exact same film recipe */
+      var processed = processImage(slot.img, state.mode === "strip" ? 1400 : 1800);
+      var g = coverGeometry(slot, w, h);
+      ctx.save();
+      ctx.translate(x + g.cx, y + g.cy);
+      ctx.rotate(g.rad);
+      ctx.scale(slot.flipX, slot.flipY);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(processed, -g.dw / 2, -g.dh / 2, g.dw, g.dh);
+      ctx.restore();
+      /* inner shadow: the image sits below the frame surface */
+      var top = ctx.createLinearGradient(0, y, 0, y + 14);
+      top.addColorStop(0, "rgba(46,30,18,0.28)");
+      top.addColorStop(1, "rgba(46,30,18,0)");
+      ctx.fillStyle = top; ctx.fillRect(x, y, w, 14);
+      var left = ctx.createLinearGradient(x, 0, x + 12, 0);
+      left.addColorStop(0, "rgba(46,30,18,0.20)");
+      left.addColorStop(1, "rgba(46,30,18,0)");
+      ctx.fillStyle = left; ctx.fillRect(x, y, 12, h);
+    } else {
+      ctx.fillStyle = "#e9dcc4";
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = "rgba(122,92,60,0.45)";
+      ctx.lineWidth = 4;
+      ctx.setLineDash([16, 12]);
+      ctx.strokeRect(x + 28, y + 28, w - 56, h - 56);
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+    ctx.strokeStyle = "rgba(60,30,40,0.16)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  }
+  function drawWords(ctx, W, zoneTop, zoneH, scale){
+    var cap = els.captionInput.value.trim();
+    var date = els.dateInput.value.trim();
+    ctx.fillStyle = state.frame.ink;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    if (cap){
+      var fontSize = state.font.exportSize * scale;
+      var minSize = 40 * scale;
+      ctx.font = state.font.weight + " " + fontSize + 'px "' + state.font.family + '", cursive';
+      while (ctx.measureText(cap).width > W - 240 * scale && fontSize > minSize){
+        fontSize -= 5 * scale;
+        ctx.font = state.font.weight + " " + fontSize + 'px "' + state.font.family + '", cursive';
+      }
+      ctx.fillText(cap, W / 2, zoneTop + zoneH * 0.40);
+    }
+    if (date){
+      ctx.globalAlpha = 0.66;
+      ctx.font = "600 " + (32 * scale) + "px Manrope, sans-serif";
+      try { ctx.letterSpacing = (7 * scale) + "px"; } catch(e){}
+      ctx.fillText(date.toUpperCase(), W / 2, zoneTop + zoneH * (cap ? 0.76 : 0.5));
+      try { ctx.letterSpacing = "0px"; } catch(e){}
+      ctx.globalAlpha = 1;
+    }
+  }
+  function renderExport(){
+    var isStrip = state.mode === "strip";
+    var n = visibleCount();
+    var W, M, frameW, frameH, gap, zoneH, scale;
+    if (isStrip){
+      W = 900; M = 64; frameW = W - M * 2; frameH = frameW * 0.75;
+      gap = 30; zoneH = 260; scale = 0.82;
+    } else {
+      W = 1080; M = 60; frameW = W - M * 2; frameH = frameW;
+      gap = 0; zoneH = 280; scale = 1;
+    }
+    var H = M + n * frameH + (n - 1) * gap + zoneH;
+    var flat = document.createElement("canvas");
+    flat.width = W; flat.height = Math.round(H);
+    var ctx = flat.getContext("2d");
+
+    roundRect(ctx, 0, 0, W, flat.height, 14 * scale);
+    ctx.fillStyle = state.frame.bg;
+    ctx.fill();
+    /* faint paper shading so the frame is not flat digital white */
+    ctx.save();
+    roundRect(ctx, 0, 0, W, flat.height, 14 * scale);
+    ctx.clip();
+    var shade = ctx.createLinearGradient(0, 0, W, flat.height);
+    shade.addColorStop(0, "rgba(255,255,255,0.20)");
+    shade.addColorStop(0.6, "rgba(255,255,255,0)");
+    shade.addColorStop(1, "rgba(70,45,25,0.07)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, W, flat.height);
+    ctx.restore();
+
+    var y = M;
+    for (var i = 0; i < n; i++){
+      drawPhotoFrame(ctx, state.slots[i], M, y, frameW, frameH);
+      y += frameH + gap;
+    }
+    drawWords(ctx, W, y - gap, zoneH, scale);
+
+    if (!state.tilt) return flat;
+    var rad = state.tilt * Math.PI / 180;
+    var cos = Math.abs(Math.cos(rad)), sin = Math.abs(Math.sin(rad));
+    var out = document.createElement("canvas");
+    out.width = Math.ceil(W * cos + flat.height * sin);
+    out.height = Math.ceil(W * sin + flat.height * cos);
+    var octx = out.getContext("2d");
+    octx.translate(out.width / 2, out.height / 2);
+    octx.rotate(rad);
+    octx.drawImage(flat, -W / 2, -flat.height / 2);
+    return out;
+  }
+  function renderBlob(){
+    var fontsReady = (document.fonts && document.fonts.load)
+      ? Promise.all([
+          document.fonts.load(state.font.weight + " 100px \"" + state.font.family + "\""),
+          document.fonts.load("600 32px Manrope")
+        ]).catch(function(){})
+      : Promise.resolve();
+    return fontsReady.then(function(){
+      return new Promise(function(resolve, reject){
+        renderExport().toBlob(function(blob){
+          if (blob) resolve(blob); else reject(new Error("render failed"));
+        }, "image/png");
+      });
+    });
+  }
+  function fileName(){
+    var d = new Date();
+    var pad = function(v){ return (v < 10 ? "0" : "") + v; };
+    return (state.mode === "strip" ? "photo-strip-" : "polaroid-") +
+      d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) +
+      "-" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + ".png";
+  }
+  function saveBlob(blob, name){
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  }
+  function stripWarning(){
+    if (state.mode === "strip" && filledCount() < visibleCount()){
+      setHint("Saved with " + filledCount() + " of " + visibleCount() +
+        " frames filled — add the rest any time before saving again.", true);
+      return true;
+    }
+    return false;
+  }
+
+  els.download.addEventListener("click", function(){
+    if (!anyPhoto()) return;
+    els.download.disabled = true;
+    renderBlob().then(function(blob){
+      saveBlob(blob, fileName());
+      if (!stripWarning())
+        setHint("Downloaded. Post it, or send it to someone special.", true);
+      burstHearts(10);
+    }).catch(function(){
+      setHint("Something went wrong saving that — please try again.", true);
+    }).then(function(){ els.download.disabled = false; });
+  });
+
+  /* ---------------- sharing ---------------- */
+  function canShareFiles(){
+    try {
+      return !!(navigator.canShare && navigator.share &&
+        navigator.canShare({ files:[new File(["x"], "x.png", { type:"image/png" })] }));
+    } catch(e){ return false; }
+  }
+  function shareBlob(blob, name){
+    if (!canShareFiles()){
+      saveBlob(blob, name);
+      setHint("Direct sharing isn't available in this browser, so we downloaded it instead — send it from your photos.", true);
+      return Promise.resolve();
+    }
+    var file = new File([blob], name, { type:"image/png" });
+    return navigator.share({
+      files:[file],
+      title: state.mode === "strip" ? "My photo strip" : "My polaroid"
+    }).then(function(){
+      setHint("Shared. Someone's about to smile.", true);
+      burstHearts(8);
+    }).catch(function(err){
+      if (err && err.name === "AbortError") return;
+      saveBlob(blob, name);
+      setHint("Sharing didn't work here, so we downloaded it instead — send it from your photos.", true);
+    });
+  }
+  els.share.addEventListener("click", function(){
+    if (!anyPhoto()) return;
+    els.share.disabled = true;
+    renderBlob().then(function(blob){
+      stripWarning();
+      return shareBlob(blob, fileName());
+    }).catch(function(){
+      setHint("Something went wrong preparing that — please try again.", true);
+    }).then(function(){ els.share.disabled = false; });
+  });
+
+  /* ---------------- collection ---------------- */
+  var collectionTotal = 0;
+  function syncCollectionCount(){
+    var n = els.keeps.children.length;
+    els.collectionCount.textContent = n;
+    els.keepCount.textContent = n;
+    els.keepCount.hidden = n === 0;
+    els.collection.classList.toggle("show", n > 0);
+  }
+  els.keep.addEventListener("click", function(){
+    if (!anyPhoto()) return;
+    els.keep.disabled = true;
+    var name = fileName();
+    renderBlob().then(function(blob){
+      collectionTotal++;
+      var url = URL.createObjectURL(blob);
+      var card = document.createElement("div");
+      card.className = "keep";
+      var img = document.createElement("img");
+      img.src = url;
+      img.alt = "Polaroid " + collectionTotal + " in your collection" +
+        (state.mode === "strip" ? " (photo strip)" : "");
+      var actions = document.createElement("div");
+      actions.className = "keep-actions";
+      var sh = document.createElement("button");
+      sh.type = "button"; sh.textContent = "Share";
+      sh.addEventListener("click", function(){ shareBlob(blob, name); });
+      var dl = document.createElement("button");
+      dl.type = "button"; dl.textContent = "Download";
+      dl.addEventListener("click", function(){ saveBlob(blob, name); });
+      var del = document.createElement("button");
+      del.type = "button"; del.textContent = "Remove";
+      del.addEventListener("click", function(){
+        URL.revokeObjectURL(url);
+        card.remove();
+        syncCollectionCount();
+        setHint("Removed from your collection.", true);
+      });
+      actions.appendChild(sh); actions.appendChild(dl); actions.appendChild(del);
+      card.appendChild(img); card.appendChild(actions);
+      els.keeps.prepend(card);
+      syncCollectionCount();
+      var count = els.keeps.children.length;
+      setHint("Added to your collection — " + count + (count === 1 ? " polaroid" : " polaroids") +
+        " this visit. Download or share to keep it for good.", true);
+      burstHearts(6);
+      /* take her straight to the collection so she sees where it went */
+      setTimeout(function(){
+        els.collection.scrollIntoView({
+          behavior: reducedMotion ? "auto" : "smooth", block: "start"
+        });
+      }, 350);
+    }).catch(function(){
+      setHint("Something went wrong adding that — please try again.", true);
+    }).then(function(){ els.keep.disabled = false; });
+  });
+
+  /* ---------------- init ---------------- */
+  els.dateInput.value = new Date().toLocaleDateString("en-GB",
+    { day:"numeric", month:"short", year:"numeric" });
+  els.polaroid.style.setProperty("--tilt", state.tilt + "deg");
+  buildStage();
+  applyFrame();
+  applyFont();
+  applyWords();
+})();
+</script>
+</body>
+</html>
